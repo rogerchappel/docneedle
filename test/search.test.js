@@ -39,6 +39,13 @@ test('searchManifest returns scored snippets and paths', async () => {
   assert.match(result.hits[0].snippet, /fixture smoke fails/);
 });
 
+test('searchManifest rejects invalid limits instead of returning an unbounded result', async () => {
+  const manifest = await buildManifest({ root: fixture });
+  for (const limit of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.throws(() => searchManifest(manifest, { query: 'smoke', limit }), /search limit must be a positive integer/);
+  }
+});
+
 test('buildAgentPack creates compact markdown context', async () => {
   const pack = await buildAgentPack({ root: fixture, query: 'onboarding' });
   const markdown = renderPackMarkdown(pack);

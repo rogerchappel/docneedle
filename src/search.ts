@@ -11,6 +11,9 @@ export function searchManifest(manifest: DocManifest, options: SearchOptions): S
   const terms = [...new Set(tokenize(options.query))];
   if (terms.length === 0) throw new Error('search query must contain at least one word');
   const limit = options.limit ?? 10;
+  if (!Number.isSafeInteger(limit) || limit < 1) {
+    throw new Error('search limit must be a positive integer');
+  }
 
   const hits = manifest.documents
     .map((doc): SearchHit | undefined => {
