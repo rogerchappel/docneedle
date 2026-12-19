@@ -28,6 +28,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Verify clean type check
+        run: |
+          npm run clean
+          test ! -e dist
+          npm run check
+          test ! -e dist
+
       - name: Type check
         run: npm run check
 
