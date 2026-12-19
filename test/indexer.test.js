@@ -29,6 +29,8 @@ test('buildManifest extracts ATX and both Setext heading levels', async () => {
   const documents = Object.fromEntries(manifest.documents.map((document) => [document.path, document]));
 
   assert.deepEqual(documents['atx.md'].headings, ['ATX title', 'ATX section']);
+  assert.deepEqual(documents['atx-closing-hashes.md'].headings, ['Topic', 'Topic with ### in text']);
+  assert.equal(documents['atx-closing-hashes.md'].title, 'Topic');
   assert.equal(documents['atx.md'].title, 'ATX title');
   assert.deepEqual(documents['setext-h1.md'].headings, ['Setext title', 'Details']);
   assert.equal(documents['setext-h1.md'].title, 'Setext title');
