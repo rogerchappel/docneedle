@@ -89,7 +89,10 @@ function extractHeadings(lines: string[]): string[] {
     }
 
     const markdown = /^(#{1,6})\s+(.+?)\s*$/.exec(line);
-    if (markdown) headings.push(markdown[2].replace(/[#*`_]/g, '').trim());
+    if (markdown) {
+      const heading = markdown[2].replace(/[ \t]+#+[ \t]*$/, '').trim();
+      headings.push(heading.replace(/[*`_]/g, '').trim());
+    }
     if (/^\s*(?:=+|-+)\s*$/.test(lines[index + 1] ?? '') && line.trim()) {
       headings.push(line.trim());
       index += 1;
