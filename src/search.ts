@@ -62,6 +62,7 @@ function findFirstLine(content: string, terms: string[]): { line: number; snippe
   lines.forEach((line, index) => {
     const lineTokens = new Set(tokenize(line));
     const score = terms.reduce((sum, term, termIndex) => sum + (lineTokens.has(term) ? terms.length - termIndex : 0), 0);
+    // Keep the earliest source line when multiple lines have equal relevance.
     if (score > bestScore) {
       bestScore = score;
       bestIndex = index;
