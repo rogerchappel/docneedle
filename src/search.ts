@@ -29,7 +29,7 @@ export function searchManifest(manifest: DocManifest, options: SearchOptions): S
         if (pathTokens.has(term)) score += 2;
       }
       if (score === 0) return undefined;
-      const location = findFirstLine(doc.content, terms);
+      const location = findFirstLine(doc.content, terms, doc.title, doc.path, doc.headings);
       return {
         path: doc.path,
         title: doc.title,
@@ -55,7 +55,7 @@ export function tokenize(input: string): string[] {
   return [...input.toLowerCase().matchAll(TOKEN_RE)].map((match) => match[0]).filter(Boolean);
 }
 
-function findFirstLine(content: string, terms: string[]): { line: number; snippet: string } {
+function findFirstLine(content: string, terms: string[], title: string, path: string, headings: string[]): { line: number; snippet: string } {
   const lines = content.split(/\r?\n/);
   let bestIndex = 0;
   let bestScore = -1;
@@ -68,7 +68,11 @@ function findFirstLine(content: string, terms: string[]): { line: number; snippe
       bestIndex = index;
     }
   });
-  const lineIndex = bestScore <= 0 ? 0 : bestIndex;
+  if (bestScore <= 0) {
+    const metadata = [title, path, ...headings].join(' — ');
+    return { line: 0, snippet: `Matched document metadata (no matching content excerpt): ${metadata}`.slice(0, 320) };
+  }
+  const lineIndex = bestIndex;
   const start = Math.max(0, lineIndex - 1);
   const end = Math.min(lines.length, lineIndex + 4);
   const snippet = lines.slice(start, end).join(' ').replace(/\s+/g, ' ').trim();
