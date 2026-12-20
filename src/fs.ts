@@ -18,11 +18,14 @@ export async function collectFiles(root: string, extensions = DEFAULT_EXTENSIONS
   const excluded = new Set(excludePaths.map((file) => path.resolve(file)));
   const files: string[] = [];
   const activeDirectories = new Set<string>();
+  const visitedDirectories = new Set<string>();
+  const visitedFiles = new Set<string>();
 
   async function walk(dir: string): Promise<void> {
     const realDirectory = await fs.realpath(dir);
-    if (activeDirectories.has(realDirectory)) return;
+    if (activeDirectories.has(realDirectory) || visitedDirectories.has(realDirectory)) return;
     activeDirectories.add(realDirectory);
+    visitedDirectories.add(realDirectory);
     const entries = await fs.readdir(dir, { withFileTypes: true });
     entries.sort((a, b) => a.name.localeCompare(b.name));
     for (const entry of entries) {
@@ -39,13 +42,23 @@ export async function collectFiles(root: string, extensions = DEFAULT_EXTENSIONS
         }
         if (!linkedStat?.isFile()) continue;
         const extension = path.extname(entry.name).toLowerCase();
-        if (wanted.has(extension) && !excluded.has(linkedPath)) files.push(linkedPath);
+        const realFile = await fs.realpath(linkedPath);
+        if (wanted.has(extension) && !excluded.has(linkedPath) && !visitedFiles.has(realFile)) {
+          visitedFiles.add(realFile);
+          files.push(linkedPath);
+        }
         continue;
       }
       if (!entry.isFile()) continue;
       const extension = path.extname(entry.name).toLowerCase();
       const file = path.join(dir, entry.name);
-      if (wanted.has(extension) && !excluded.has(file)) files.push(file);
+      if (wanted.has(extension) && !excluded.has(file)) {
+        const realFile = await fs.realpath(file);
+        if (!visitedFiles.has(realFile)) {
+          visitedFiles.add(realFile);
+          files.push(file);
+        }
+      }
     }
     activeDirectories.delete(realDirectory);
   }
