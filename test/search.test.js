@@ -56,6 +56,18 @@ test('snippet selection keeps the earliest line when matches tie', () => {
   assert.match(result.hits[0].snippet, /^first needle/);
 });
 
+test('metadata-only matches do not claim an unrelated content line', () => {
+  const manifest = {
+    root: '/docs',
+    documents: [{ path: 'architecture/needle-guide.md', title: 'Needle guide', headings: ['Overview'], content: 'This content is unrelated.' }]
+  };
+  const hit = searchManifest(manifest, { query: 'needle' }).hits[0];
+  assert.equal(hit.line, 0);
+  assert.match(hit.snippet, /Matched document metadata/);
+  assert.match(hit.snippet, /needle-guide/);
+  assert.doesNotMatch(hit.snippet, /This content is unrelated/);
+});
+
 test('buildAgentPack creates compact markdown context', async () => {
   const pack = await buildAgentPack({ root: fixture, query: 'onboarding' });
   const markdown = renderPackMarkdown(pack);
