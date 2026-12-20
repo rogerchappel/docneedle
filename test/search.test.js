@@ -46,6 +46,16 @@ test('searchManifest rejects invalid limits instead of returning an unbounded re
   }
 });
 
+test('snippet selection keeps the earliest line when matches tie', () => {
+  const manifest = {
+    root: '/docs',
+    documents: [{ path: 'tie.md', title: 'Tie', headings: [], content: 'first needle\nneutral\nsecond needle' }]
+  };
+  const result = searchManifest(manifest, { query: 'needle' });
+  assert.equal(result.hits[0].line, 1);
+  assert.match(result.hits[0].snippet, /^first needle/);
+});
+
 test('buildAgentPack creates compact markdown context', async () => {
   const pack = await buildAgentPack({ root: fixture, query: 'onboarding' });
   const markdown = renderPackMarkdown(pack);
