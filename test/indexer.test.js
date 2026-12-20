@@ -42,7 +42,7 @@ test('buildManifest extracts ATX and both Setext heading levels', async () => {
   assert.equal(documents['fenced-code.md'].title, 'Real title');
 });
 
-test('buildManifest follows symlinked directories once and avoids directory loops', async (t) => {
+test('buildManifest keeps first deterministic symlink alias and avoids directory loops', async (t) => {
   const fs = await import('node:fs/promises');
   const os = await import('node:os');
   const path = await import('node:path');
@@ -50,15 +50,16 @@ test('buildManifest follows symlinked directories once and avoids directory loop
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   await fs.mkdir(path.join(root, 'source', 'nested'), { recursive: true });
   await fs.writeFile(path.join(root, 'source', 'guide.md'), '# Linked guide\n');
+  await fs.writeFile(path.join(root, 'source', 'other.md'), '# Other\n');
+  await fs.symlink(path.join(root, 'source', 'other.md'), path.join(root, 'source', 'alias.md'), 'file');
   await fs.writeFile(path.join(root, 'source', 'nested', 'detail.md'), '# Detail\n');
   await fs.symlink(path.join(root, 'source'), path.join(root, 'linked'), 'dir');
   await fs.symlink(root, path.join(root, 'source', 'nested', 'back-to-root'), 'dir');
 
   const manifest = await buildManifest({ root });
   assert.deepEqual(manifest.documents.map((doc) => doc.path), [
+    'linked/alias.md',
     'linked/guide.md',
-    'linked/nested/detail.md',
-    'source/guide.md',
-    'source/nested/detail.md'
+    'linked/nested/detail.md'
   ]);
 });
