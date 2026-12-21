@@ -50,8 +50,8 @@
     "node": ">=20"
   },
   "devDependencies": {
-    "@types/node": "26.4.1",
-    "typescript": "6.0.3"
+    "@types/node": "^26.4.1",
+    "typescript": "^6.0.3"
   },
   "repository": {
     "type": "git",
