@@ -1,5 +1,9 @@
 # docneedle
 
+## Requirements
+
+Docneedle supports Node.js 20, 22, and 24.
+
 A tiny local search engine for project docs, notes, runbooks, and agent memory folders.
 
 `docneedle` gives developers and coding agents a fast map of local Markdown/text files without telemetry, indexing daemons, accounts, or surprise network calls. Point it at a repo, search the text, and export a compact agent pack when a full context dump would be too noisy.
