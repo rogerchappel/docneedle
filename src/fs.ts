@@ -21,6 +21,11 @@ export async function collectFiles(root: string, extensions = DEFAULT_EXTENSIONS
   const visitedDirectories = new Set<string>();
   const visitedFiles = new Set<string>();
 
+  function isWithinRoot(candidate: string): boolean {
+    const relative = path.relative(resolvedRoot, candidate);
+    return relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative));
+  }
+
   async function walk(dir: string): Promise<void> {
     const realDirectory = await fs.realpath(dir);
     if (activeDirectories.has(realDirectory) || visitedDirectories.has(realDirectory)) return;
@@ -37,13 +42,14 @@ export async function collectFiles(root: string, extensions = DEFAULT_EXTENSIONS
         const linkedPath = path.join(dir, entry.name);
         const linkedStat = await fs.stat(linkedPath).catch(() => undefined);
         if (linkedStat?.isDirectory()) {
-          if (!DEFAULT_IGNORES.has(entry.name)) await walk(linkedPath);
+          const realLinkedDirectory = await fs.realpath(linkedPath);
+          if (isWithinRoot(realLinkedDirectory) && !DEFAULT_IGNORES.has(entry.name)) await walk(linkedPath);
           continue;
         }
         if (!linkedStat?.isFile()) continue;
         const extension = path.extname(entry.name).toLowerCase();
         const realFile = await fs.realpath(linkedPath);
-        if (wanted.has(extension) && !excluded.has(linkedPath) && !visitedFiles.has(realFile)) {
+        if (isWithinRoot(realFile) && wanted.has(extension) && !excluded.has(linkedPath) && !visitedFiles.has(realFile)) {
           visitedFiles.add(realFile);
           files.push(linkedPath);
         }
@@ -54,7 +60,7 @@ export async function collectFiles(root: string, extensions = DEFAULT_EXTENSIONS
       const file = path.join(dir, entry.name);
       if (wanted.has(extension) && !excluded.has(file)) {
         const realFile = await fs.realpath(file);
-        if (!visitedFiles.has(realFile)) {
+        if (isWithinRoot(realFile) && !visitedFiles.has(realFile)) {
           visitedFiles.add(realFile);
           files.push(file);
         }
