@@ -63,3 +63,25 @@ test('buildManifest keeps first deterministic symlink alias and avoids directory
     'linked/nested/detail.md'
   ]);
 });
+
+
+test('buildManifest excludes external directory symlinks and nested traversal', async (t) => {
+  const fs = await import('node:fs/promises');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const parent = await fs.mkdtemp(path.join(os.tmpdir(), 'docneedle-boundary-'));
+  const root = path.join(parent, 'root');
+  const outside = path.join(parent, 'outside');
+  t.after(() => fs.rm(parent, { recursive: true, force: true }));
+  await fs.mkdir(path.join(root, 'inside', 'nested'), { recursive: true });
+  await fs.mkdir(path.join(outside, 'nested'), { recursive: true });
+  await fs.writeFile(path.join(root, 'inside', 'kept.md'), '# In root\n');
+  await fs.writeFile(path.join(outside, 'secret.md'), '# Outside secret\n');
+  await fs.writeFile(path.join(outside, 'nested', 'secret.md'), '# Nested outside secret\n');
+  await fs.symlink(outside, path.join(root, 'outside-link'), 'dir');
+  await fs.symlink(path.join(outside, 'nested'), path.join(root, 'inside', 'nested', 'outside-link'), 'dir');
+
+  const manifest = await buildManifest({ root });
+  assert.deepEqual(manifest.documents.map((doc) => doc.path), ['inside/kept.md']);
+  assert.equal(JSON.stringify(manifest).includes('Outside secret'), false);
+});
